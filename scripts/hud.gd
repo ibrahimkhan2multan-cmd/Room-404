@@ -140,7 +140,7 @@ func show_menu(note: String = "") -> void:
 
 func _announce(c: Variant, key: String) -> void:
 	if is_instance_valid(c):
-		var at := get_viewport().get_screen_transform() * c.get_global_rect().get_center()
+		var at: Vector2 = get_viewport().get_screen_transform() * c.get_global_rect().get_center()
 		print("UI %s %d %d" % [key, int(at.x), int(at.y)])
 
 func show_join() -> void:
