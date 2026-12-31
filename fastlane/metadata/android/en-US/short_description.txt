@@ -1,1 +1,0 @@
-HelloWorld: Example APP Showcase Kotlin APK Template 

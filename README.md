@@ -1,126 +1,34 @@
-# Hello World: Minimal Kotin APK Template
+# ROOM 404
 
-**Compile Android APKs in 2 minutes - ZERO installation required!**
+A 3D psychological horror game for Android, built with Godot 4.7. Play alone or with up to 3 friends on the same Wi-Fi.
 
-![kotlinapktemplate_screenshot](https://github.com/user-attachments/assets/4c8cf552-da53-46a3-85a1-0be9b1c02577)
+## Get the APK
+Open **Actions**, pick the latest green **Build APK** run, download **ROOM-404-apk**, unzip and install.
 
+## Chapter 1: The Fourth Floor
+Your friend Mira says she is in Room 404. Restore the power, work out the safe code from what she painted on the walls, and get into a room that should not exist.
 
-> **Just click "Use this template" and start coding - no Android Studio, no SDK, no JDK needed!**
+The Tenant hears running, sees your torch from further away, and cannot see into a wardrobe unless it watched you climb in. Three catches ends the game.
 
-## 🚀 How It Works
+## Controls
+Left side: move. Right side: drag to look. Buttons: USE, LIGHT, RUN (toggle), CROUCH, pause.
+Desktop: WASD, right-drag, E, F, Shift, C, Esc.
 
-This template uses **GitHub Actions** to compile your APK automatically. You only need a GitHub account - no development tools required!
+## Wi-Fi co-op
+One player taps **Host Wi-Fi game**; the others tap **Join Wi-Fi game** on the same Wi-Fi or hotspot. If the host is not listed, type the IP it shows (some phones block discovery). The team shares items and catches.
 
-### 3-Step Process:
-1. **Click "Use this template"** → Create your repository
-2. **Edit code directly on GitHub**
-3. **Download APK from Actions tab**
+## Status
+| Part | State |
+|---|---|
+| Chapter 1, solo | Tested by an automated playthrough |
+| Co-op over ENet | Tested with two processes on one computer, **not yet on two phones** |
+| Performance and touch feel | **Not yet tested on a real phone** |
+| Chapters 2+ | Not started |
+| Art | All textures, models and sounds are generated in code; not photoreal |
+| Saving progress | Not implemented |
 
-Your APK compiles automatically on every code change!
-
-## 🎯 Get Started Now
-
-### Step 1: Create Your Project
-- Click the **"Use this template"** button above
-- Name your new repository
-- Create it
-
-### Step 2: Customize Your App
-Edit these files directly on GitHub:
-
-| File | What to Change |
-|------|----------------|
-| `app/src/main/res/values/strings.xml` | App name & text |
-| `app/src/main/res/layout/activity_main.xml` | UI layout |
-| `app/src/main/res/values/colors.xml` | Color scheme |
-| `app/src/main/java/.../MainActivity.kt` | App logic |
-
-### Step 3: Get Your APK
-1. After saving changes, go to **Actions** tab
-2. Click the latest workflow run
-3. Download the `app-debug-apk` artifact
-4. Install on your Android device!
-
-## 📁 Project Structure - What Each File Does
-
-Here's what you need to know about the project files:
-
-### 🎨 App Resources (Edit These)
-
-**`app/src/main/res/values/strings.xml`**
-- Contains all text strings for your app
-- **Change**: App name, button texts, messages
-
-**`app/src/main/res/values/colors.xml`**
-- Defines your app's color scheme
-- **Change**: Primary color, background colors, text colors
-
-**`app/src/main/res/layout/activity_main.xml`**
-- Your app's user interface layout
-- **Change**: Add buttons, text views, images
-
-**`app/src/main/java/com/example/helloworld/MainActivity.kt`**
-- Your app's main logic
-- **Change**: Add functionality, handle button clicks
-
-### 🖼️ App Icons (Replace These)
-
-**Icon files to replace in `mipmap-*` folders:**
-- `mipmap-hdpi/ic_launcher.png` (72x72 pixels)
-- `mipmap-mdpi/ic_launcher.png` (48x48 pixels)
-- `mipmap-xhdpi/ic_launcher.png` (96x96 pixels)
-- `mipmap-xxhdpi/ic_launcher.png` (144x144 pixels)
-- `mipmap-xxxhdpi/ic_launcher.png` (192x192 pixels)
-
-**Replace all these PNG files** with your own app icon at the correct sizes.
-
-### ⚙️ Configuration Files (Usually Don't Edit)
-
-**`app/build.gradle`** - App dependencies and build settings
-**`build.gradle`** - Project-wide Gradle configuration
-**`AndroidManifest.xml`** - App permissions and components
-**`.github/workflows/build.yml`** - GitHub Actions auto-build script
-
-### 🔐 Signing Scripts (For Advanced Use)
-
-**`bash/utils-generate-keystore`** - Helps create signing keys for Play Store
-**`bash/utils-compile-apk`** - Local compilation script
-
-## 🛠️ Quick Customization Guide
-
-### Change App Name
-Edit `app/src/main/res/values/strings.xml`:
-```xml
-<string name="app_name">My Awesome App</string>
-```
-
-### Change Colors
-Edit `app/src/main/res/values/colors.xml`:
-```xml
-<color name="colorPrimary">#FF3F51B5</color>
-```
-
-### Change Layout
-Edit `app/src/main/res/layout/activity_main.xml` to add buttons, text, or images.
-
-### Add Functionality
-Edit `app/src/main/java/com/example/helloworld/MainActivity.kt` to make your app interactive.
-
-## 🌟 Why This Template?
-
-- ✅ **Zero installation** - code in browser, get APK
-- ✅ **Instant setup** - 2 minutes from template to APK
-- ✅ **Clean structure** - easy to understand and expand
-- ✅ **Auto-compilation** - APK built on every code change
-
----
-
-**Ready to start? Click "Use this template" above!** 🚀
-
-### Need Signed APK for Play Store?
-Run the signing script when you're ready to publish:
-```bash
-cd ./bash
-./utils-generate-keystore
-```
-Then create a GitHub release to get your signed APK.
+## Tests
+    godot --headless --path . --import
+    godot --headless --path . -s res://tests/test_game.gd
+    godot --headless --path . -s res://tests/test_lan.gd -- host &
+    godot --headless --path . -s res://tests/test_lan.gd -- join
