@@ -88,7 +88,7 @@ jobs:
           target: google_apis
           arch: x86_64
           ram-size: 4096M
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          emulator-options: -no-window -gpu swangle_indirect -noaudio -no-boot-anim -camera-back none
           script: bash tools/emulator_test.sh build/room404-emulator.apk
 
       - uses: actions/upload-artifact@v4

@@ -45,6 +45,6 @@ sleep 5
 alive || fail "app died after returning from the home screen"
 shot resumed
 adb logcat -d > "$OUT/logcat.txt"
-if grep -E "SCRIPT ERROR|FATAL EXCEPTION|Fatal signal" "$OUT/logcat.txt"; then fail "errors in the Android log"; fi
+if grep -E "SCRIPT ERROR|FATAL EXCEPTION|Fatal signal|Program linking failed" "$OUT/logcat.txt"; then fail "errors in the Android log"; fi
 grep -o "TRACE .*" "$OUT/logcat.txt" | while read -r line; do echo "::notice title=emulator::$line"; done
 echo "::notice title=emulator::memory $(adb shell dumpsys meminfo $PKG | grep -E 'TOTAL PSS|TOTAL:' | head -1 | tr -s ' ')"

@@ -106,8 +106,8 @@ func show_menu(note: String = "") -> void:
 	box.add_child(_label("Chapter 1: The Fourth Floor", 24))
 	var play := _button("Play solo", func(): solo.emit())
 	box.add_child(play)
-	# the automated Android test reads this to know where to tap
-	play.resized.connect(func(): _announce.call_deferred(play, "solo"))
+	# the automated Android test reads this to know where to tap (after layout has settled)
+	get_tree().create_timer(1.5).timeout.connect(_announce.bind(play, "solo"))
 	box.add_child(_button("Host Wi-Fi game", func(): hosting.emit()))
 	box.add_child(_button("Join Wi-Fi game", func(): show_join()))
 	var quality := _button("Graphics: " + ("High" if high_quality else "Low"), func(): pass, 24)
@@ -138,7 +138,7 @@ func show_menu(note: String = "") -> void:
 			copy.text = "Copied. Paste it in the chat.")
 		box.add_child(copy)
 
-func _announce(c: Control, key: String) -> void:
+func _announce(c: Variant, key: String) -> void:
 	if is_instance_valid(c):
 		var at := get_viewport().get_screen_transform() * c.get_global_rect().get_center()
 		print("UI %s %d %d" % [key, int(at.x), int(at.y)])
