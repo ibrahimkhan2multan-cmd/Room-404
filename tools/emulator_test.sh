@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# Installs the APK on a running emulator shaped like a Hot 60i screen, taps Play solo,
+# plays for a while and fails if the app dies.
+set -u
+APK=$1
+PKG=com.infinitystudios.room404
+OUT=${2:-emulator-out}
+mkdir -p "$OUT"
+fail() { echo "::error::$1"; adb logcat -d > "$OUT/logcat.txt"; grep -E "TRACE|godot|FATAL|SIG|DEBUG" "$OUT/logcat.txt" | tail -60; exit 1; }
+alive() { [ -n "$(adb shell pidof $PKG | tr -d '\r')" ]; }
+wait_log() { for _ in $(seq 1 "$2"); do adb logcat -d | grep -q "$1" && return 0; sleep 1; done; return 1; }
+shot() { adb exec-out screencap -p > "$OUT/$1.png"; }
+
+adb shell wm size 720x1600
+adb shell wm density 320
+adb shell settings put secure immersive_mode_confirmations confirmed
+adb install -r "$APK" || fail "install failed"
+adb logcat -c
+adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null
+wait_log "UI solo" 120 || fail "menu never appeared"
+sleep 6
+shot menu
+read -r X Y < <(adb logcat -d | grep -o "UI solo [0-9]* [0-9]*" | tail -1 | awk '{print $3, $4}')
+adb shell input tap "$X" "$Y"
+wait_log "TRACE .* world:running" 180 || fail "game did not start after tapping Play solo"
+sleep 8
+alive || fail "app died after entering the game"
+shot start
+# walk forward with the left stick, then look around with the right side
+adb shell input swipe 250 560 250 420 2500
+adb shell input swipe 1100 300 1350 300 600
+sleep 3
+shot walked
+alive || fail "app died while moving"
+# Back button must pause, not quit
+adb shell input keyevent KEYCODE_BACK
+sleep 3
+alive || fail "Back button closed the app"
+shot pause
+# home and return
+adb shell input keyevent KEYCODE_HOME
+sleep 3
+adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null
+sleep 5
+alive || fail "app died after returning from the home screen"
+shot resumed
+adb logcat -d > "$OUT/logcat.txt"
+if grep -E "SCRIPT ERROR|FATAL EXCEPTION|Fatal signal" "$OUT/logcat.txt"; then fail "errors in the Android log"; fi
+grep -o "TRACE .*" "$OUT/logcat.txt" | while read -r line; do echo "::notice title=emulator::$line"; done
+echo "::notice title=emulator::memory $(adb shell dumpsys meminfo $PKG | grep -E 'TOTAL PSS|TOTAL:' | head -1 | tr -s ' ')"

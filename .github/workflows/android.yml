@@ -66,9 +66,33 @@ jobs:
           godot --headless --path . --export-debug Android build/room404.apk
           test -s build/room404.apk
           "$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)/apksigner" verify build/room404.apk
+          godot --headless --path . --export-debug AndroidEmulator build/room404-emulator.apk
+          test -s build/room404-emulator.apk
 
       - uses: actions/upload-artifact@v4
         with:
           name: ROOM-404-apk
           path: build/room404.apk
           if-no-files-found: error
+
+      - name: Allow hardware acceleration for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run on an Android 14 emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          ram-size: 4096M
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash tools/emulator_test.sh build/room404-emulator.apk
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: emulator-screens
+          path: emulator-out

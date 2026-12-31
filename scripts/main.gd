@@ -30,6 +30,7 @@ var _local := AudioStreamPlayer.new()
 var _near := 99.0
 
 func _ready() -> void:
+	Trace.boot()
 	rng.randomize()
 	net.name = "Net"
 	net.main = self
@@ -37,6 +38,10 @@ func _ready() -> void:
 	add_child(world)
 	hud = Hud.new()
 	add_child(hud)
+	if Trace.previous != "":
+		# whatever killed the last run, start the next one on the lightest settings
+		hud.high_quality = false
+		hud.show_menu()
 	for i in 6:
 		var v := AudioStreamPlayer3D.new()
 		v.unit_size = 4.0
@@ -104,6 +109,7 @@ func start_join(ip: String) -> void:
 
 func _start_world(seed_value: int, state: Dictionary = {}) -> void:
 	_clear_world()
+	Trace.mark("world:begin", "high" if hud.high_quality else "low")
 	if state.is_empty():
 		logic.new_game(seed_value)
 	else:
@@ -111,6 +117,7 @@ func _start_world(seed_value: int, state: Dictionary = {}) -> void:
 	building = Building.new()
 	world.add_child(building)
 	building.build()
+	Trace.mark("world:building")
 	creature = Creature.new()
 	creature.building = building
 	world.add_child(creature)
@@ -137,6 +144,32 @@ func _start_world(seed_value: int, state: Dictionary = {}) -> void:
 	_ambient.stream = Assets.sound("drone")
 	_ambient.volume_db = -10.0
 	_ambient.play()
+	Trace.mark("world:ready")
+	_watch_start()
+
+# proves frames are really being drawn after the world opens
+func _watch_start() -> void:
+	for i in 30:
+		await get_tree().process_frame
+		if not playing:
+			return
+	Trace.mark("world:running", "%d fps" % Engine.get_frames_per_second())
+
+func _notification(what: int) -> void:
+	match what:
+		NOTIFICATION_APPLICATION_PAUSED:
+			Trace.mark("background")
+		NOTIFICATION_APPLICATION_RESUMED:
+			Trace.mark("resumed")
+		NOTIFICATION_WM_CLOSE_REQUEST:
+			Trace.mark("quit")
+		NOTIFICATION_WM_GO_BACK_REQUEST:
+			# the phone's Back button used to close the app mid-game
+			if playing:
+				_on_action("menu")
+			else:
+				Trace.mark("quit")
+				get_tree().quit()
 
 func _clear_world() -> void:
 	playing = false
@@ -152,6 +185,7 @@ func to_menu(note: String = "") -> void:
 	online = false
 	is_host = true
 	_clear_world()
+	Trace.mark("menu")
 	hud.show_menu(note)
 
 # ---------- input and interaction ----------

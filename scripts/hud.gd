@@ -104,7 +104,10 @@ func show_menu(note: String = "") -> void:
 	var box: VBoxContainer = p[1]
 	box.add_child(_label("ROOM 404", 84, Color(0.72, 0.09, 0.07)))
 	box.add_child(_label("Chapter 1: The Fourth Floor", 24))
-	box.add_child(_button("Play solo", func(): solo.emit()))
+	var play := _button("Play solo", func(): solo.emit())
+	box.add_child(play)
+	# the automated Android test reads this to know where to tap
+	play.resized.connect(func(): _announce.call_deferred(play, "solo"))
 	box.add_child(_button("Host Wi-Fi game", func(): hosting.emit()))
 	box.add_child(_button("Join Wi-Fi game", func(): show_join()))
 	var quality := _button("Graphics: " + ("High" if high_quality else "Low"), func(): pass, 24)
@@ -127,6 +130,18 @@ func show_menu(note: String = "") -> void:
 	box.add_child(row)
 	status = _label(note, 22, Color(0.9, 0.55, 0.4))
 	box.add_child(status)
+	if Trace.previous != "":
+		status.text = "The last run stopped unexpectedly. Graphics set to Low."
+		var copy := _button("Copy crash report", func(): pass, 22)
+		copy.pressed.connect(func():
+			DisplayServer.clipboard_set(Trace.previous)
+			copy.text = "Copied. Paste it in the chat.")
+		box.add_child(copy)
+
+func _announce(c: Control, key: String) -> void:
+	if is_instance_valid(c):
+		var at := get_viewport().get_screen_transform() * c.get_global_rect().get_center()
+		print("UI %s %d %d" % [key, int(at.x), int(at.y)])
 
 func show_join() -> void:
 	_close_overlays()
