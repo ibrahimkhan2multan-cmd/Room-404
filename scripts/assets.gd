@@ -147,6 +147,10 @@ static func sound(kind: String) -> AudioStreamWAV:
 				# whole cycles per loop, so the seam is silent
 				v = sin(TAU * 41.0 * t) * 0.16 + sin(TAU * 41.5 * t) * 0.14 + sin(TAU * 61.0 * t) * 0.05 + low * 0.7 * sin(PI * t / length)
 		data.encode_s16(i * 2, int(clampf(v, -1.0, 1.0) * 32000.0))
+	if kind == "drone":
+		# The mixer reads a few samples beyond loop_end. Without real samples there
+		# Android crashed on the audio thread the first time the loop wrapped.
+		data.append_array(data.slice(0, 128))
 	var s := AudioStreamWAV.new()
 	s.format = AudioStreamWAV.FORMAT_16_BITS
 	s.mix_rate = RATE
