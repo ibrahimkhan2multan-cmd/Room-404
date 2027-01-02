@@ -33,7 +33,7 @@ sleep 3
 shot walked
 alive || fail "app died while moving"
 # stay in the world long enough for every looping sound to wrap several times
-sleep 30
+sleep 45
 alive || fail "app died while standing in the game"
 # Back button must pause, not quit
 adb shell input keyevent KEYCODE_BACK

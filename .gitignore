@@ -7,3 +7,5 @@ build/
 *.log
 .DS_Store
 emulator-out/
+__pycache__/
+*.pyc

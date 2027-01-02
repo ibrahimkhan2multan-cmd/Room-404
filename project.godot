@@ -3,7 +3,7 @@ config_version=5
 
 [application]
 config/name="ROOM 404"
-config/version="0.2.1"
+config/version="0.3.0"
 config/quit_on_go_back=false
 config/description="3D psychological horror for Android, solo or local Wi-Fi co-op"
 run/main_scene="res://scenes/main.tscn"
@@ -27,3 +27,9 @@ renderer/rendering_method.mobile="gl_compatibility"
 limits/opengl/max_renderable_lights=16
 limits/opengl/max_lights_per_object=6
 textures/vram_compression/import_etc2_astc=true
+
+[importer_defaults]
+texture={
+"compress/mode": 2,
+"mipmaps/generate": true
+}
