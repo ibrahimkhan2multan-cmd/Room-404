@@ -6,7 +6,16 @@ APK=$1
 PKG=com.infinitystudios.room404
 OUT=${2:-emulator-out}
 mkdir -p "$OUT"
+# why Android restarted or closed the screen, reported as notes on the run
+why() {
+	adb logcat -b events -d | grep -E "configuration_changed|wm_relaunch|wm_destroy_activity|wm_on_destroy|am_proc_died|am_crash|am_anr" | cut -c1-200 | tail -25 | while read -r line; do echo "::notice title=android::$line"; done
+	echo "::notice title=android::config before: $(cat "$OUT/config-before.txt" 2>/dev/null)"
+	echo "::notice title=android::config after: $(adb shell am get-config | head -1 | tr -d '\r')"
+	adb shell cmd overlay list | grep '\[x\]' > "$OUT/overlays-after.txt"
+	echo "::notice title=android::overlays changed: $(diff "$OUT/overlays-before.txt" "$OUT/overlays-after.txt" | grep '^[<>]' | tr '\n' ' ')"
+}
 fail() {
+	why
 	echo "::error::$1"
 	adb logcat -d > "$OUT/logcat.txt"
 	# what Android did to the app around the launch, then the crash details
@@ -25,7 +34,10 @@ adb shell wm density 320
 adb shell settings put secure immersive_mode_confirmations confirmed
 sleep 10
 adb install -r "$APK" || fail "install failed"
+adb shell am get-config | head -1 | tr -d '\r' > "$OUT/config-before.txt"
+adb shell cmd overlay list | grep '\[x\]' > "$OUT/overlays-before.txt"
 adb logcat -c
+adb logcat -b events -c
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null
 wait_log "UI solo" 120 || fail "menu never appeared"
 sleep 6
@@ -58,6 +70,7 @@ sleep 5
 alive || fail "app died after returning from the home screen"
 shot resumed
 adb logcat -d > "$OUT/logcat.txt"
+why
 if grep -E "SCRIPT ERROR|FATAL EXCEPTION|Fatal signal|Program linking failed" "$OUT/logcat.txt"; then fail "errors in the Android log"; fi
 grep -o "TRACE .*" "$OUT/logcat.txt" | while read -r line; do echo "::notice title=emulator::$line"; done
 echo "::notice title=emulator::memory $(adb shell dumpsys meminfo $PKG | grep -E 'TOTAL PSS|TOTAL:' | head -1 | tr -s ' ')"
