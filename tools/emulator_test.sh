@@ -6,13 +6,13 @@ APK=$1
 PKG=com.infinitystudios.room404
 OUT=${2:-emulator-out}
 mkdir -p "$OUT"
-# why Android restarted or closed the screen, reported as notes on the run
+# why Android restarted or closed the screen, reported as one note on the run
 why() {
-	adb logcat -b events -d | grep -E "configuration_changed|wm_relaunch|wm_destroy_activity|wm_on_destroy|am_proc_died|am_crash|am_anr" | cut -c1-200 | tail -25 | while read -r line; do echo "::notice title=android::$line"; done
-	echo "::notice title=android::config before: $(cat "$OUT/config-before.txt" 2>/dev/null)"
-	echo "::notice title=android::config after: $(adb shell am get-config | head -1 | tr -d '\r')"
 	adb shell cmd overlay list | grep '\[x\]' > "$OUT/overlays-after.txt"
-	echo "::notice title=android::overlays changed: $(diff "$OUT/overlays-before.txt" "$OUT/overlays-after.txt" | grep '^[<>]' | tr '\n' ' ')"
+	local events overlays
+	events=$(adb logcat -b events -d | grep -E "configuration_changed|wm_relaunch|wm_on_destroy|am_crash|am_anr|am_proc_died.*room404" | cut -c1-200 | tail -12 | awk '{printf "%s%%0A", $0}')
+	overlays=$(diff "$OUT/overlays-before.txt" "$OUT/overlays-after.txt" | grep '^[<>]' | tr '\n' ' ')
+	echo "::notice title=android::overlays changed: ${overlays:-none}%0A$events"
 }
 fail() {
 	why
@@ -34,13 +34,24 @@ adb shell settings put secure immersive_mode_confirmations confirmed
 # an incremental install lets the app start while it is still being copied, and Android
 # restarts the screen when the copy finishes. A phone installing an APK file never does that.
 adb install --no-incremental -r "$APK" || fail "install failed"
-adb shell am get-config | head -1 | tr -d '\r' > "$OUT/config-before.txt"
 adb shell cmd overlay list | grep '\[x\]' > "$OUT/overlays-before.txt"
 adb logcat -c
 adb logcat -b events -c
-adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null
+launch() { adb logcat -c; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null; }
+launch
 wait_log "UI solo" 120 || fail "menu never appeared"
-sleep 6
+sleep 15
+# A brand-new virtual phone is still installing system resources, and Android restarts whatever
+# is on screen when they change (reason 80000000). Launch once more; twice in a row is a failure.
+if ! alive && adb logcat -b events -d | grep -q "wm_relaunch_resume_activity.*room404.*,80000000\]"; then
+	why
+	echo "::warning::Android restarted the first launch while changing system resources; launched again"
+	adb logcat -b events -c
+	launch
+	wait_log "UI solo" 120 || fail "menu never appeared on the second launch"
+	sleep 15
+fi
+alive || fail "app closed while sitting at the menu"
 shot menu
 read -r X Y < <(adb logcat -d | grep -o "UI solo [0-9]* [0-9]*" | tail -1 | awk '{print $3, $4}')
 adb shell input tap "$X" "$Y"
