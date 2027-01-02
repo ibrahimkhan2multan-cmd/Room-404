@@ -1,0 +1,37 @@
+# Posts an already tested build as a plain .apk download (no zip, no sign-in).
+name: Publish test build
+
+on:
+  push:
+    branches: [stage-1-chapter-one]
+    paths: ['.github/workflows/publish.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      # the exact APK that passed the tests in run 53244664379 (commit cd6806a)
+      - uses: actions/download-artifact@v4
+        with:
+          name: ROOM-404-apk
+          run-id: 53244664379
+          github-token: ${{ github.token }}
+          path: build
+
+      - name: Check the APK and release it
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          apk=ROOM-404-v0.3.0.apk
+          cp build/room404.apk "$apk"
+          unzip -tq "$apk"
+          echo "::notice title=apk::$(stat -c %s "$apk") bytes, sha256 $(sha256sum "$apk" | cut -d' ' -f1)"
+          sha=$(gh api "repos/$GITHUB_REPOSITORY/commits/cd6806a" --jq .sha)
+          gh release create v0.3.0-test "$apk" --repo "$GITHUB_REPOSITORY" --target "$sha" --prerelease \
+            --title "ROOM 404 v0.3.0 (test build)" \
+            --notes "Chapter 1 test build. Tap the .apk file below to download it. Not yet tested on a real phone."
