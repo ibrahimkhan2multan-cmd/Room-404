@@ -27,13 +27,13 @@ alive() { [ -n "$(adb shell pidof $PKG | tr -d '\r')" ]; }
 wait_log() { for _ in $(seq 1 "$2"); do adb logcat -d | grep -q "$1" && return 0; sleep 1; done; return 1; }
 shot() { adb exec-out screencap -p > "$OUT/$1.png"; }
 
-# a freshly booted emulator is still applying its theme, which restarts whatever is on screen
-sleep 30
+sleep 20
 adb shell wm size 720x1600
 adb shell wm density 320
 adb shell settings put secure immersive_mode_confirmations confirmed
-sleep 10
-adb install -r "$APK" || fail "install failed"
+# an incremental install lets the app start while it is still being copied, and Android
+# restarts the screen when the copy finishes. A phone installing an APK file never does that.
+adb install --no-incremental -r "$APK" || fail "install failed"
 adb shell am get-config | head -1 | tr -d '\r' > "$OUT/config-before.txt"
 adb shell cmd overlay list | grep '\[x\]' > "$OUT/overlays-before.txt"
 adb logcat -c
