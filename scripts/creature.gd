@@ -114,6 +114,7 @@ func wake(at: Vector3, delay: float = 8.0) -> void:
 	mode = Mode.PATROL
 	grace = delay
 	calm = 10.0
+	timer = 1.0
 	_door_wait = 0.0
 	route.clear()
 	search_points.clear()

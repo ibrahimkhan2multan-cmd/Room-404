@@ -107,6 +107,9 @@ func _run() -> void:
 	main = load("res://scenes/main.tscn").instantiate()
 	root.add_child(main)
 	await frames(2)
+	# same game every run; pass "-- <number>" to try another
+	var args := OS.get_cmdline_user_args()
+	main.rng.seed = args[0].to_int() if args.size() > 0 else 404
 	await start()
 	var logic: Logic = main.logic
 	var creature: Creature = main.creature
@@ -258,6 +261,7 @@ func _run() -> void:
 	creature.wake(Vector3(3, 0, 0), 0.0)
 	creature.visible = true
 	creature.rotation.y = -PI / 2.0
+	creature.timer = 100.0
 	player.teleport(Vector3(12, 0, 0), PI / 2.0)
 	await frames(5)
 	check(creature.mode != Creature.Mode.CHASE and creature.awareness.get(1, 0.0) > 0.0, "suspicion builds before it is sure")
@@ -278,6 +282,7 @@ func _run() -> void:
 	creature.wake(Vector3(3, 0, 0), 0.0)
 	creature.visible = true
 	creature.rotation.y = -PI / 2.0
+	creature.timer = 100.0
 	player.enter_hide("a", building.hides["a"])
 	await frames(30)
 	check(creature.awareness.get(1, 0.0) == 0.0 and creature.mode != Creature.Mode.CHASE, "cannot see into a wardrobe")
@@ -287,6 +292,7 @@ func _run() -> void:
 	creature.wake(Vector3(5.2, 0, -3.5), 0.0)
 	creature.visible = true
 	creature.rotation.y = 0.0
+	creature.timer = 100.0
 	player.teleport(building.hides["a"].exit, 0.0)
 	logic.state.doors["401"] = true
 	check(await until(func(): return creature.mode == Creature.Mode.CHASE, 120), "spots you by the wardrobe")

@@ -6,14 +6,24 @@ APK=$1
 PKG=com.infinitystudios.room404
 OUT=${2:-emulator-out}
 mkdir -p "$OUT"
-fail() { echo "::error::$1"; adb logcat -d > "$OUT/logcat.txt"; grep -E "TRACE|godot|FATAL|SIG|DEBUG" "$OUT/logcat.txt" | tail -60; exit 1; }
+fail() {
+	echo "::error::$1"
+	adb logcat -d > "$OUT/logcat.txt"
+	# what Android did to the app around the launch, then the crash details
+	grep -E "ActivityTaskManager|ActivityManager|WindowManager|OverlayManager|[Cc]onfiguration|[Rr]elaunch|room404|GodotActivity" "$OUT/logcat.txt" | grep -B25 -A15 -m3 -E "room404|GodotActivity" | cut -c1-250 | head -90
+	grep -E "TRACE|godot|FATAL|SIG|DEBUG" "$OUT/logcat.txt" | cut -c1-250 | tail -60
+	exit 1
+}
 alive() { [ -n "$(adb shell pidof $PKG | tr -d '\r')" ]; }
 wait_log() { for _ in $(seq 1 "$2"); do adb logcat -d | grep -q "$1" && return 0; sleep 1; done; return 1; }
 shot() { adb exec-out screencap -p > "$OUT/$1.png"; }
 
+# a freshly booted emulator is still applying its theme, which restarts whatever is on screen
+sleep 30
 adb shell wm size 720x1600
 adb shell wm density 320
 adb shell settings put secure immersive_mode_confirmations confirmed
+sleep 10
 adb install -r "$APK" || fail "install failed"
 adb logcat -c
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null
